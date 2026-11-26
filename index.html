@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Catalog Cutout Studio — 450×550 px</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+    body {
+      margin: 0;
+      padding: 20px;
+      background: #f3f4f6;
+      color: #111827;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      background: #ffffff;
+      padding: 12px 16px;
+      border-radius: 10px;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+      max-width: 1080px;
+      width: 100%;
+    }
+    .tool-group {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      padding-left: 8px;
+      border-left: 1px solid #e5e7eb;
+    }
+    .tool-group:first-child {
+      padding-left: 0;
+      border-left: none;
+    }
+    label {
+      font-size: 13px;
+      color: #374151;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    input[type="range"] {
+      width: 82px;
+      cursor: pointer;
+    }
+    button {
+      padding: 7px 11px;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      background: #ffffff;
+      color: #111827;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    button.primary {
+      background: #111827;
+      color: #ffffff;
+      border-color: #111827;
+    }
+    button.active {
+      background: #2563eb;
+      color: #ffffff;
+      border-color: #2563eb;
+    }
+    button.erase-active {
+      background: #dc2626;
+      color: #ffffff;
+      border-color: #dc2626;
+    }
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .workspace {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: flex-start;
+      gap: 18px;
+      max-width: 1080px;
+      width: 100%;
+    }
+    .queue-panel {
+      width: 260px;
+      background: #ffffff;
+      border-radius: 10px;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 576px;
+    }
+    .queue-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 600;
+      color: #374151;
+    }
+    .queue-actions {
+      display: flex;
+      gap: 6px;
+    }
+    .queue-actions button {
+      flex: 1;
+      font-size: 12px;
+      padding: 6px 8px;
+    }
+    .queue-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      overflow-y: auto;
+      max-height: 460px;
+    }
+    .queue-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border: 1px solid #e5e7eb;
+      border-radius: 7px;
+      font-size: 12px;
+      cursor: pointer;
+      background: #f9fafb;
+    }
+    .queue-item.selected {
+      border-color: #2563eb;
+      background: #eff6ff;
+      font-weight: 600;
+    }
+    .queue-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      flex: 1;
+    }
+    .badge {
+      font-size: 11px;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: #e5e7eb;
+      color: #374151;
+      flex-shrink: 0;
+    }
+    .badge.done {
+      background: #dcfce7;
+      color: #166534;
+    }
+    .canvas-wrap {
+      padding: 12px;
+      background: #e5e7eb;
+      border-radius: 10px;
+      border: 1px dashed #9ca3af;
+    }
+    canvas#previewCanvas {
+      display: block;
+      width: 450px;
+      height: 550px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+      touch-action: none;
+    }
+    canvas#previewCanvas.checkerboard {
+      background-color: #ffffff;
+      background-image:
+        linear-gradient(45deg, #e5e7eb 25%, transparent 25%),
+        linear-gradient(-45deg, #e5e7eb 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #e5e7eb 75%),
+        linear-gradient(-45deg, transparent 75%, #e5e7eb 75%);
+      background-size: 16px 16px;
+      background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+    }
+    canvas#previewCanvas.white-bg {
+      background: #ffffff;
+    }
+    canvas#previewCanvas.brush-mode {
+      cursor: crosshair;
+    }
+    .info {
+      font-size: 13px;
+      color: #4b5563;
+      max-width: 820px;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <div class="tool-group">
+      <input id="fileInput" type="file" accept="image/*" multiple />
+      <button id="removeBgBtn" class="primary" disabled>Remove BG</button>
+      <button id="toggleViewBtn" disabled>View: Cutout</button>
+    </div>
+
+    <div class="tool-group">
+      <button id="eraseBtn" disabled>Brush: Erase</button>
+      <button id="restoreBtn" disabled>Brush: Restore</button>
+      <label>
+        Size: <span id="brushSizeVal">24</span>px
+        <input id="brushSizeInput" type="range" min="4" max="120" value="24" disabled />
+      </label>
+      <button id="undoBtn" disabled>Undo</button>
+    </div>
+
+    <div class="tool-group">
+      <button id="bgModeBtn" class="active">BG: Solid White</button>
+      <label>
+        Padding: <span id="paddingVal">24</span>px
+        <input id="paddingInput" type="range" min="0" max="100" value="24" />
+      </label>
+    </div>
+
+    <div class="tool-group">
+      <button id="downloadBtn" disabled>Download PNG</button>
+      <button id="clearBtn" disabled>Clear All</button>
+    </div>
+  </div>
+
+  <div class="workspace">
+    <aside class="queue-panel">
+      <div class="queue-header">
+        <span>Queue (<span id="queueCount">0</span>)</span>
+        <span id="offlineStatus" class="badge">Online</span>
+      </div>
+      <div class="queue-actions">
+        <button id="batchBgBtn" disabled>Batch Remove BG</button>
+        <button id="downloadAllBtn" disabled>Download All</button>
+      </div>
+      <div id="queueList" class="queue-list"></div>
+    </aside>
+
+    <div class="canvas-wrap">
+      <canvas id="previewCanvas" width="450" height="550" class="white-bg"></canvas>
+    </div>
+  </div>
+
+  <div id="status" class="info">
+    Select one or multiple images to queue. Shortcuts: <strong>[</strong> / <strong>]</strong> brush size, <strong>Ctrl/Cmd+Z</strong> undo.
+  </div>
+
+  <script type="module">
+    import { removeBackground } from "https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.5.5/+esm";
+
+    const CANVAS_W = 450;
+    const CANVAS_H = 550;
+    const MAX_UNDO = 20;
+
+    const fileInput = document.getElementById("fileInput");
+    const removeBgBtn = document.getElementById("removeBgBtn");
+    const toggleViewBtn = document.getElementById("toggleViewBtn");
+    const eraseBtn = document.getElementById("eraseBtn");
+    const restoreBtn = document.getElementById("restoreBtn");
+    const brushSizeInput = document.getElementById("brushSizeInput");
+    const brushSizeVal = document.getElementById("brushSizeVal");
+    const undoBtn = document.getElementById("undoBtn");
+    const bgModeBtn = document.getElementById("bgModeBtn");
+    const paddingInput = document.getElementById("paddingInput");
+    const paddingVal = document.getElementById("paddingVal");
+    const downloadBtn = document.getElementById("downloadBtn");
+    const clearBtn = document.getElementById("clearBtn");
+    const batchBgBtn = document.getElementById("batchBgBtn");
+    const downloadAllBtn = document.getElementById("downloadAllBtn");
+    const queueList = document.getElementById("queueList");
+    const queueCount = document.getElementById("queueCount");
+    const offlineStatus = document.getElementById("offlineStatus");
+    const canvas = document.getElementById("previewCanvas");
+    const statusEl = document.getElementById("status");
+
+    // Queue items: { id, name, baseName, sourceCanvas, maskCanvas, hasMask, undoStack }
+    let items = [];
+    let activeIndex = -1;
+    let showOriginal = false;
+    let isProcessing = false;
+
+    // Shared output settings
+    let bgMode = "white"; // "white" | "transparent"
+    let paddingPx = 24;
+
+    // Brush state
+    let brushMode = null; // null | "erase" | "restore"
+    let brushSize = 24;
+    let isPainting = false;
+    let lastMaskPoint = null;
+    let hoverCanvasPoint = null;
+    let currentLayout = null;
+
+    function getActiveItem() {
+      return activeIndex >= 0 && activeIndex < items.length ? items[activeIndex] : null;
+    }
+
+    function stripExtension(filename) {
+      return filename.replace(/\.[^/.]+$/, "") || "image";
+    }
+
+    function getOpaqueBounds(cutoutCanvas) {
+      const w = cutoutCanvas.width;
+      const h = cutoutCanvas.height;
+      const data = cutoutCanvas.getContext("2d").getImageData(0, 0, w, h).data;
+
+      let minX = w;
+      let minY = h;
+      let maxX = -1;
+      let maxY = -1;
+
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          const alpha = data[(y * w + x) * 4 + 3];
+          if (alpha > 8) {
+            if (x < minX) minX = x;
+            if (y < minY) minY = y;
+            if (x > maxX) maxX = x;
+            if (y > maxY) maxY = y;
+          }
+        }
+      }
+
+      if (maxX < minX || maxY < minY) {
+        return { x: 0, y: 0, width: w, height: h };
+      }
+
+      return {
+        x: minX,
+        y: minY,
+        width: maxX - minX + 1,
+        height: maxY - minY + 1,
+      };
+    }
+
+    function buildCutoutForItem(item, forceOriginal = false) {
+      if (!item || !item.sourceCanvas) return null;
+      const out = document.createElement("canvas");
+      out.width = item.sourceCanvas.width;
+      out.height = item.sourceCanvas.height;
+      const octx = out.getContext("2d");
+
+      octx.drawImage(item.sourceCanvas, 0, 0);
+
+      if (item.hasMask && item.maskCanvas && !forceOriginal) {
+        octx.globalCompositeOperation = "destination-in";
+        octx.drawImage(item.maskCanvas, 0, 0);
+        octx.globalCompositeOperation = "source-over";
+      }
+
+      return out;
+    }
+
+    function getSubjectPlacement(item, subjectCanvas, forceOriginal = false) {
+      const bounds =
+        item.hasMask && !forceOriginal
+          ? getOpaqueBounds(subjectCanvas)
+          : { x: 0, y: 0, width: subjectCanvas.width, height: subjectCanvas.height };
+
+      const usableW = Math.max(20, CANVAS_W - paddingPx * 2);
+      const usableH = Math.max(20, CANVAS_H - paddingPx * 2);
+
+      const scale = Math.min(usableW / bounds.width, usableH / bounds.height);
+      const drawW = Math.round(bounds.width * scale);
+      const drawH = Math.round(bounds.height * scale);
+      const offsetX = Math.round((CANVAS_W - drawW) / 2);
+      const offsetY = Math.round((CANVAS_H - drawH) / 2);
+
+      return { bounds, scale, drawW, drawH, offsetX, offsetY };
+    }
+
+    function renderItemToCanvas(item, targetCanvas, { includeCursor = false, forceOriginal = false } = {}) {
+      const tctx = targetCanvas.getContext("2d");
+      tctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+
+      if (bgMode === "white") {
+        tctx.fillStyle = "#ffffff";
+        tctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+      }
+
+      if (!item) {
+        if (targetCanvas === canvas) currentLayout = null;
+        return;
+      }
+
+      const subject = buildCutoutForItem(item, forceOriginal);
+      const layout = getSubjectPlacement(item, subject, forceOriginal);
+      if (targetCanvas === canvas) currentLayout = layout;
+
+      tctx.imageSmoothingEnabled = true;
+      tctx.imageSmoothingQuality = "high";
+      tctx.drawImage(
+        subject,
+        layout.bounds.x,
+        layout.bounds.y,
+        layout.bounds.width,
+        layout.bounds.height,
+        layout.offsetX,
+        layout.offsetY,
+        layout.drawW,
+        layout.drawH
+      );
+
+      if (includeCursor && brushMode && hoverCanvasPoint && !forceOriginal) {
+        const radiusCanvas = (brushSize * layout.scale) / 2;
+        tctx.save();
+        tctx.beginPath();
+        tctx.arc(hoverCanvasPoint.x, hoverCanvasPoint.y, Math.max(1, radiusCanvas), 0, Math.PI * 2);
+        tctx.lineWidth = 1.5;
+        tctx.strokeStyle = brushMode === "erase" ? "#dc2626" : "#2563eb";
+        tctx.fillStyle =
+          brushMode === "erase"
+            ? "rgba(220, 38, 38, 0.12)"
+            : "rgba(37, 99, 235, 0.12)";
+        tctx.fill();
+        tctx.stroke();
+        tctx.restore();
+      }
+    }
+
+    function renderCanvas() {
+      const showChecker = bgMode === "transparent";
+      canvas.classList.toggle("checkerboard", showChecker);
+      canvas.classList.toggle("white-bg", !showChecker);
+      renderItemToCanvas(getActiveItem(), canvas, {
+        includeCursor: true,
+        forceOriginal: showOriginal,
+      });
+    }
+
+    function renderQueue() {
+      queueCount.textContent = String(items.length);
+      queueList.innerHTML = "";
+
+      items.forEach((item, idx) => {
+        const row = document.createElement("div");
+        row.className = "queue-item" + (idx === activeIndex ? " selected" : "");
+        row.title = item.name;
+
+        const nameSpan = document.createElement("span");
+        nameSpan.className = "queue-name";
+        nameSpan.textContent = item.name;
+
+        const badge = document.createElement("span");
+        badge.className = "badge" + (item.hasMask ? " done" : "");
+        badge.textContent = item.hasMask ? "Cutout" : "Raw";
+
+        row.appendChild(nameSpan);
+        row.appendChild(badge);
+        row.addEventListener("click", () => {
+          if (isProcessing) return;
+          activeIndex = idx;
+          showOriginal = false;
+          updateControls();
+          renderQueue();
+          renderCanvas();
+          statusEl.textContent = `Selected "${item.name}" (${item.sourceCanvas.width}×${item.sourceCanvas.height} px).`;
+        });
+
+        queueList.appendChild(row);
+      });
+    }
+
+    function updateControls() {
+      const item = getActiveItem();
+      const hasItem = Boolean(item);
+      const canBrush = hasItem && !showOriginal && !isProcessing;
+
+      removeBgBtn.disabled = !hasItem || isProcessing;
+      toggleViewBtn.disabled = !hasItem || !item.hasMask || isProcessing;
+      eraseBtn.disabled = !canBrush;
+      restoreBtn.disabled = !canBrush;
+      brushSizeInput.disabled = !canBrush;
+      undoBtn.disabled = !canBrush || item.undoStack.length === 0;
+      downloadBtn.disabled = !hasItem || isProcessing;
+      clearBtn.disabled = items.length === 0 || isProcessing;
+      batchBgBtn.disabled = items.length === 0 || isProcessing;
+      downloadAllBtn.disabled = items.length === 0 || isProcessing;
+      fileInput.disabled = isProcessing;
+
+      if (!canBrush && brushMode) {
+        brushMode = null;
+      }
+
+      toggleViewBtn.textContent = showOriginal ? "View: Original" : "View: Cutout";
+      toggleViewBtn.classList.toggle("active", hasItem && item.hasMask && !showOriginal);
+      eraseBtn.classList.toggle("erase-active", brushMode === "erase");
+      restoreBtn.classList.toggle("active", brushMode === "restore");
+      bgModeBtn.textContent = bgMode === "white" ? "BG: Solid White" : "BG: Transparent";
+      bgModeBtn.classList.toggle("active", bgMode === "white");
+      canvas.classList.toggle("brush-mode", Boolean(brushMode));
+    }
+
+    function pushUndoSnapshot(item) {
+      if (!item || !item.maskCanvas) return;
+      const snap = document.createElement("canvas");
+      snap.width = item.maskCanvas.width;
+      snap.height = item.maskCanvas.height;
+      snap.getContext("2d").drawImage(item.maskCanvas, 0, 0);
+      item.undoStack.push(snap);
+      if (item.undoStack.length > MAX_UNDO) {
+        item.undoStack.shift();
+      }
+    }
+
+    function canvasToMaskCoords(clientX, clientY) {
+      if (!currentLayout) return null;
+      const rect = canvas.getBoundingClientRect();
+      const cx = ((clientX - rect.left) / rect.width) * CANVAS_W;
+      const cy = ((clientY - rect.top) / rect.height) * CANVAS_H;
+
+      const mx = currentLayout.bounds.x + (cx - currentLayout.offsetX) / currentLayout.scale;
+      const my = currentLayout.bounds.y + (cy - currentLayout.offsetY) / currentLayout.scale;
+
+      return {
+        canvasPt: { x: cx, y: cy },
+        maskPt: { x: mx, y: my },
+      };
+    }
+
+    function paintMaskSegment(item, fromPt, toPt) {
+      if (!item || !item.maskCanvas || !brushMode) return;
+      const mctx = item.maskCanvas.getContext("2d");
+      mctx.save();
+      mctx.lineCap = "round";
+      mctx.lineJoin = "round";
+      mctx.lineWidth = brushSize;
+
+      if (brushMode === "erase") {
+        mctx.globalCompositeOperation = "destination-out";
+        mctx.strokeStyle = "rgba(0, 0, 0, 1)";
+      } else {
+        mctx.globalCompositeOperation = "source-over";
+        mctx.strokeStyle = "rgba(255, 255, 255, 1)";
+      }
+
+      mctx.beginPath();
+      mctx.moveTo(fromPt.x, fromPt.y);
+      mctx.lineTo(toPt.x, toPt.y);
+      mctx.stroke();
+      mctx.restore();
+
+      if (!item.hasMask) {
+        item.hasMask = true;
+        renderQueue();
+      }
+    }
+
+    async function processItemBackground(item) {
+      const srcBlob = await new Promise((resolve) =>
+        item.sourceCanvas.toBlob((b) => resolve(b), "image/png")
+      );
+      const cutoutBlob = await removeBackground(srcBlob);
+
+      const cutoutImg = await new Promise((resolve, reject) => {
+        const img = new Image();
+        const objUrl = URL.createObjectURL(cutoutBlob);
+        img.onload = () => {
+          URL.revokeObjectURL(objUrl);
+          resolve(img);
+        };
+        img.onerror = (err) => {
+          URL.revokeObjectURL(objUrl);
+          reject(err);
+        };
+        img.src = objUrl;
+      });
+
+      const tempCanvas = document.createElement("canvas");
+      tempCanvas.width = item.sourceCanvas.width;
+      tempCanvas.height = item.sourceCanvas.height;
+      const tctx = tempCanvas.getContext("2d");
+      tctx.drawImage(cutoutImg, 0, 0, tempCanvas.width, tempCanvas.height);
+      const pixels = tctx.getImageData(0, 0, tempCanvas.width, tempCanvas.height);
+
+      const mctx = item.maskCanvas.getContext("2d");
+      const maskData = mctx.createImageData(item.maskCanvas.width, item.maskCanvas.height);
+      for (let i = 0; i < pixels.data.length; i += 4) {
+        maskData.data[i] = 255;
+        maskData.data[i + 1] = 255;
+        maskData.data[i + 2] = 255;
+        maskData.data[i + 3] = pixels.data[i + 3];
+      }
+      mctx.putImageData(maskData, 0, 0);
+
+      item.hasMask = true;
+      item.undoStack = [];
+    }
+
+    function downloadSingleItem(item) {
+      const exportCanvas = document.createElement("canvas");
+      exportCanvas.width = CANVAS_W;
+      exportCanvas.height = CANVAS_H;
+      renderItemToCanvas(item, exportCanvas, { includeCursor: false, forceOriginal: false });
+
+      const suffix = bgMode === "transparent" ? "transparent" : "white";
+      const link = document.createElement("a");
+      link.download = `${item.baseName}-${suffix}.png`;
+      link.href = exportCanvas.toDataURL("image/png");
+      link.click();
+    }
+
+    canvas.addEventListener("pointerdown", (e) => {
+      const item = getActiveItem();
+      if (!brushMode || !item || showOriginal || isProcessing) return;
+      const mapped = canvasToMaskCoords(e.clientX, e.clientY);
+      if (!mapped) return;
+
+      canvas.setPointerCapture(e.pointerId);
+      pushUndoSnapshot(item);
+      isPainting = true;
+      lastMaskPoint = mapped.maskPt;
+      hoverCanvasPoint = mapped.canvasPt;
+
+      paintMaskSegment(item, mapped.maskPt, mapped.maskPt);
+      updateControls();
+      renderCanvas();
+    });
+
+    canvas.addEventListener("pointermove", (e) => {
+      const item = getActiveItem();
+      const mapped = canvasToMaskCoords(e.clientX, e.clientY);
+      hoverCanvasPoint = mapped ? mapped.canvasPt : null;
+
+      if (isPainting && item && mapped && lastMaskPoint) {
+        paintMaskSegment(item, lastMaskPoint, mapped.maskPt);
+        lastMaskPoint = mapped.maskPt;
+      }
+
+      if (brushMode) {
+        renderCanvas();
+      }
+    });
+
+    function finishStroke(e) {
+      if (!isPainting) return;
+      isPainting = false;
+      lastMaskPoint = null;
+      if (e && canvas.hasPointerCapture(e.pointerId)) {
+        canvas.releasePointerCapture(e.pointerId);
+      }
+      renderCanvas();
+    }
+
+    canvas.addEventListener("pointerup", finishStroke);
+    canvas.addEventListener("pointercancel", finishStroke);
+    canvas.addEventListener("pointerleave", () => {
+      hoverCanvasPoint = null;
+      if (!isPainting) renderCanvas();
+    });
+
+    fileInput.addEventListener("change", async (e) => {
+      const files = Array.from(e.target.files || []);
+      if (files.length === 0) return;
+
+      for (const file of files) {
+        const url = URL.createObjectURL(file);
+        try {
+          const img = await new Promise((resolve, reject) => {
+            const image = new Image();
+            image.onload = () => resolve(image);
+            image.onerror = reject;
+            image.src = url;
+          });
+
+          const src = document.createElement("canvas");
+          src.width = img.naturalWidth;
+          src.height = img.naturalHeight;
+          src.getContext("2d").drawImage(img, 0, 0);
+
+          const msk = document.createElement("canvas");
+          msk.width = img.naturalWidth;
+          msk.height = img.naturalHeight;
+          const mctx = msk.getContext("2d");
+          mctx.fillStyle = "#ffffff";
+          mctx.fillRect(0, 0, msk.width, msk.height);
+
+          items.push({
+            id: crypto.randomUUID(),
+            name: file.name,
+            baseName: stripExtension(file.name),
+            sourceCanvas: src,
+            maskCanvas: msk,
+            hasMask: false,
+            undoStack: [],
+          });
+        } finally {
+          URL.revokeObjectURL(url);
+        }
+      }
+
+      if (activeIndex === -1 && items.length > 0) {
+        activeIndex = 0;
+      } else if (items.length > 0) {
+        activeIndex = items.length - files.length;
+      }
+
+      showOriginal = false;
+      fileInput.value = "";
+      updateControls();
+      renderQueue();
+      renderCanvas();
+      statusEl.textContent = `Added ${files.length} image(s) to queue.`;
+    });
+
+    removeBgBtn.addEventListener("click", async () => {
+      const item = getActiveItem();
+      if (!item || isProcessing) return;
+
+      isProcessing = true;
+      brushMode = null;
+      updateControls();
+      statusEl.textContent = `Removing background for "${item.name}"...`;
+
+      try {
+        await processItemBackground(item);
+        showOriginal = false;
+        brushMode = "erase";
+        statusEl.textContent = `Background removed for "${item.name}". Erase brush active for extra cleanup.`;
+      } catch (err) {
+        console.error(err);
+        statusEl.textContent = `Failed on "${item.name}": ${err?.message || err}`;
+      } finally {
+        isProcessing = false;
+        updateControls();
+        renderQueue();
+        renderCanvas();
+      }
+    });
+
+    batchBgBtn.addEventListener("click", async () => {
+      const pending = items.filter((it) => !it.hasMask);
+      if (pending.length === 0 || isProcessing) {
+        statusEl.textContent = "All queued images already have backgrounds removed.";
+        return;
+      }
+
+      isProcessing = true;
+      brushMode = null;
+      updateControls();
+
+      try {
+        for (let i = 0; i < pending.length; i++) {
+          const item = pending[i];
+          activeIndex = items.indexOf(item);
+          renderQueue();
+          renderCanvas();
+          statusEl.textContent = `Batch processing (${i + 1}/${pending.length}): "${item.name}"...`;
+          await processItemBackground(item);
+          renderQueue();
+          renderCanvas();
+        }
+        statusEl.textContent = `Batch complete: processed ${pending.length} image(s). Click any item in the queue to inspect or touch up with the brush.`;
+      } catch (err) {
+        console.error(err);
+        statusEl.textContent = `Batch stopped: ${err?.message || err}`;
+      } finally {
+        isProcessing = false;
+        updateControls();
+        renderQueue();
+        renderCanvas();
+      }
+    });
+
+    toggleViewBtn.addEventListener("click", () => {
+      const item = getActiveItem();
+      if (!item || !item.hasMask) return;
+      showOriginal = !showOriginal;
+      updateControls();
+      renderCanvas();
+    });
+
+    eraseBtn.addEventListener("click", () => {
+      if (!getActiveItem() || showOriginal) return;
+      brushMode = brushMode === "erase" ? null : "erase";
+      updateControls();
+      renderCanvas();
+    });
+
+    restoreBtn.addEventListener("click", () => {
+      if (!getActiveItem() || showOriginal) return;
+      brushMode = brushMode === "restore" ? null : "restore";
+      updateControls();
+      renderCanvas();
+    });
+
+    brushSizeInput.addEventListener("input", (e) => {
+      brushSize = Number(e.target.value);
+      brushSizeVal.textContent = String(brushSize);
+      renderCanvas();
+    });
+
+    undoBtn.addEventListener("click", () => {
+      const item = getActiveItem();
+      if (!item || item.undoStack.length === 0) return;
+      const prev = item.undoStack.pop();
+      const mctx = item.maskCanvas.getContext("2d");
+      mctx.globalCompositeOperation = "copy";
+      mctx.drawImage(prev, 0, 0);
+      mctx.globalCompositeOperation = "source-over";
+      updateControls();
+      renderCanvas();
+    });
+
+    bgModeBtn.addEventListener("click", () => {
+      bgMode = bgMode === "white" ? "transparent" : "white";
+      updateControls();
+      renderCanvas();
+    });
+
+    paddingInput.addEventListener("input", (e) => {
+      paddingPx = Number(e.target.value);
+      paddingVal.textContent = String(paddingPx);
+      renderCanvas();
+    });
+
+    downloadBtn.addEventListener("click", () => {
+      const item = getActiveItem();
+      if (!item) return;
+      downloadSingleItem(item);
+    });
+
+    downloadAllBtn.addEventListener("click", async () => {
+      if (items.length === 0) return;
+      for (let i = 0; i < items.length; i++) {
+        downloadSingleItem(items[i]);
+        // Brief pause so the browser doesn't drop rapid sequential downloads
+        await new Promise((r) => setTimeout(r, 180));
+      }
+      statusEl.textContent = `Downloaded ${items.length} PNG file(s) (450×550 px).`;
+    });
+
+    clearBtn.addEventListener("click", () => {
+      items = [];
+      activeIndex = -1;
+      showOriginal = false;
+      brushMode = null;
+      currentLayout = null;
+      fileInput.value = "";
+      updateControls();
+      renderQueue();
+      renderCanvas();
+      statusEl.textContent = "Queue and canvas cleared.";
+    });
+
+    // Keyboard shortcuts: [ and ] for brush size, Ctrl/Cmd+Z for undo
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "[") {
+        brushSize = Math.max(4, brushSize - 4);
+        brushSizeInput.value = String(brushSize);
+        brushSizeVal.textContent = String(brushSize);
+        renderCanvas();
+      } else if (e.key === "]") {
+        brushSize = Math.min(120, brushSize + 4);
+        brushSizeInput.value = String(brushSize);
+        brushSizeVal.textContent = String(brushSize);
+        renderCanvas();
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
+        e.preventDefault();
+        undoBtn.click();
+      }
+    });
+
+    // Online/offline badge and Service Worker registration for offline reuse
+    function updateNetworkBadge() {
+      const online = navigator.onLine;
+      offlineStatus.textContent = online ? "Online" : "Offline Ready";
+      offlineStatus.classList.toggle("done", !online);
+    }
+    window.addEventListener("online", updateNetworkBadge);
+    window.addEventListener("offline", updateNetworkBadge);
+    updateNetworkBadge();
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js").catch(() => {
+        // Ignore if served without HTTPS/localhost
+      });
+    }
+
+    updateControls();
+    renderQueue();
+    renderCanvas();
+  </script>
+</body>
+</html>
